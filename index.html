@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hành Trình Cách Mạng Tư Sản</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+    }
+    .game {
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(8px);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    h1 { text-align: center; margin-top: 0; }
+    .story { font-size: 0.95rem; margin-bottom: 12px; }
+    .question { font-size: 1.1rem; margin: 15px 0; }
+    .answers button {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      background: #f1f3f9;
+      color: #000;
+    }
+    .answers button.correct { background: #4caf50; color: #fff; }
+    .answers button.wrong { background: #f44336; color: #fff; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+    .hidden { display: none; }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      margin-bottom: 10px;
+    }
+    .leaderboard li { font-size: 0.9rem; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>⚔️ Hành Trình Cách Mạng</h1>
+
+    <div id="start">
+      <p class="story">
+        Bạn là một nhà sử học trẻ, du hành qua các cuộc cách mạng tư sản tiêu biểu
+        ở Anh, Bắc Mỹ và Pháp. Mỗi quyết định đúng sẽ giúp lịch sử tiến lên.
+      </p>
+      <input id="playerName" placeholder="Nhập tên người chơi" />
+      <button onclick="startGame()">Bắt đầu hành trình</button>
+    </div>
+
+    <div id="quiz" class="hidden">
+      <div class="top">
+        <span id="progress"></span>
+        <span>⭐ <span id="score">0</span></span>
+      </div>
+      <div class="question" id="question"></div>
+      <div class="answers" id="answers"></div>
+    </div>
+
+    <div id="end" class="hidden">
+      <h2>Kết thúc hành trình</h2>
+      <p id="finalScore"></p>
+      <h3>🏆 Bảng thành tích</h3>
+      <ul class="leaderboard" id="leaderboard"></ul>
+      <button onclick="location.reload()">Chơi lại</button>
+    </div>
+  </div>
+
+<script>
+const allQuestions = [
+  {q:"Mục tiêu chung của các cuộc cách mạng tư sản là gì?", a:["Lật đổ chế độ phong kiến, thiết lập nền thống trị của giai cấp tư sản, mở đường cho chủ nghĩa tư bản phát triển","Lật đổ chế độ nô lệ","Thiết lập chế độ xã hội chủ nghĩa","Mở rộng lãnh thổ quốc gia"]},
+  {q:"Nhiệm vụ dân tộc của cách mạng tư sản là gì?", a:["Giải quyết vấn đề ruộng đất","Xóa bỏ tình trạng phong kiến cát cứ, đánh đuổi thực dân, thống nhất thị trường dân tộc","Phát triển giáo dục","Xây dựng CNXH"]},
+  {q:"Nhiệm vụ dân chủ của cách mạng tư sản là gì?", a:["Thiết lập nền quân chủ chuyên chế","Xác lập nền dân chủ tư sản, xóa bỏ phong kiến","Thực hiện bình đẳng tuyệt đối","Xóa bỏ giai cấp"]},
+  {q:"Cách mạng tư sản Anh lật đổ chế độ phong kiến dưới triều đại nào?", a:["Vua Lu-i XVI","Vua Sác-lơ I (triều Stuart)","Nữ hoàng Elizabeth I","Na-pô-lê-ông"]},
+  {q:"Kết quả của Cách mạng tư sản Anh là gì?", a:["Thiết lập chế độ cộng hòa","Duy trì phong kiến","Thiết lập chế độ quân chủ lập hiến","Thiết lập đế quốc"]},
+  {q:"Chiến tranh giành độc lập của 13 thuộc địa Anh diễn ra ở đâu?", a:["Châu Âu","Bắc Mỹ","Nam Mỹ","Châu Phi"]},
+  {q:"Mục tiêu của Chiến tranh giành độc lập của 13 thuộc địa Anh là gì?", a:["Thiết lập chế độ phong kiến mới","Giành độc lập, lật đổ ách thống trị của thực dân Anh","Mở rộng thuộc địa","Xây dựng CNXH"]},
+  {q:"Kết quả của Chiến tranh giành độc lập của 13 thuộc địa Anh là gì?", a:["Thành lập Canada","Duy trì thuộc địa Anh","Thành lập Hợp chủng quốc Hoa Kỳ","Thành lập Liên bang Bắc Mỹ"]},
+  {q:"Giai cấp lãnh đạo Chiến tranh giành độc lập của 13 thuộc địa Anh là ai?", a:["Nông dân","Quý tộc phong kiến","Tư sản và chủ nô","Công nhân"]},
+  {q:"Cách mạng tư sản Pháp lật đổ chế độ phong kiến dưới triều đại nào?", a:["Vua Sác-lơ I","Vua Phơ-ri-đrích II","Vua Lu-i XVI","Vua Vin-hem"]},
+  {q:"Mục tiêu của Cách mạng tư sản Pháp là gì?", a:["Giành độc lập dân tộc","Xây dựng xã hội không giai cấp","Lật đổ phong kiến, thiết lập nền thống trị của giai cấp tư sản","Mở rộng lãnh thổ"]},
+  {q:"Kết quả của Cách mạng tư sản Pháp là gì?", a:["Thiết lập quân chủ lập hiến","Lật đổ phong kiến, thiết lập chế độ cộng hòa","Thiết lập đế quốc","Duy trì phong kiến"]},
+  {q:"Giai cấp lãnh đạo Cách mạng tư sản Pháp là ai?", a:["Nông dân","Công nhân","Quý tộc","Giai cấp tư sản"]},
+  {q:"Động lực chính của các cuộc cách mạng tư sản là ai?", a:["Quý tộc","Vua chúa","Giáo sĩ","Quần chúng nhân dân"]},
+  {q:"Ý nghĩa của Cách mạng tư sản Anh là gì?", a:["Giải phóng dân tộc","Xóa bỏ giai cấp","Mở đường cho kinh tế tư bản chủ nghĩa phát triển","Thống nhất châu Âu"]},
+  {q:"Ý nghĩa của Chiến tranh giành độc lập của 13 thuộc địa Anh là gì?", a:["Xóa bỏ phong kiến châu Âu","Giải phóng nhân dân Bắc Mỹ, cổ vũ phong trào đấu tranh giành độc lập","Thiết lập CNXH","Thống nhất thế giới"]},
+  {q:"Ý nghĩa của Cách mạng tư sản Pháp là gì?", a:["Giữ nguyên trật tự phong kiến","Thiết lập quân chủ chuyên chế","Lật đổ phong kiến, mở ra thời đại thắng lợi của CNTB","Chấm dứt cách mạng tư sản"]},
+  {q:"Điểm chung về kết quả của các cuộc cách mạng tư sản là gì?", a:["Thiết lập xã hội không giai cấp","Giải phóng hoàn toàn người lao động","Lật đổ phong kiến, xác lập chế độ tư bản chủ nghĩa","Xây dựng CNXH"]},
+  {q:"Điểm chung về ý nghĩa của các cuộc cách mạng tư sản là gì?", a:["Chấm dứt chiến tranh","Xóa bỏ bóc lột","Thúc đẩy lực lượng sản xuất, xác lập QHSX TBCN","Thiết lập hòa bình vĩnh viễn"]},
+  {q:"Nguyên tắc tổ chức nhà nước phổ biến sau các cuộc cách mạng tư sản là gì?", a:["Tập quyền phong kiến","Quân chủ chuyên chế","Độc quyền lãnh đạo","Tam quyền phân lập"]}
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let player = "";
+
+function startGame() {
+  player = document.getElementById('playerName').value || 'Người chơi';
+  questions = [...allQuestions]
+    .sort(() => Math.random() - 0.5)
+    .slice(0,10)
+    .map(q => {
+      const correctIndex = Math.floor(Math.random() * q.a.length);
+      const correctAnswer = q.a[0];
+      const answers = [...q.a];
+      answers[0] = answers[correctIndex];
+      answers[correctIndex] = correctAnswer;
+      return { q: q.q, a: answers, c: correctIndex };
+    });
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  showQuestion();
+}
+}
+
+function showQuestion() {
+  const q = questions[current];
+  document.getElementById('progress').textContent = `Câu ${current+1}/10`;
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('score').textContent = score;
+  const answers = document.getElementById('answers');
+  answers.innerHTML = '';
+  q.a.forEach((text, i) => {
+    const btn = document.createElement('button');
+    const label = String.fromCharCode(65 + i); // A, B, C, D
+    btn.textContent = label + '. ' + text;
+    btn.onclick = () => selectAnswer(btn, i === q.c);
+    answers.appendChild(btn);
+  });
+}
+
+function selectAnswer(btn, correct) {
+  if (correct) { score++; btn.classList.add('correct'); }
+  else btn.classList.add('wrong');
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) showQuestion();
+    else endGame();
+  }, 600);
+}
+
+function endGame() {
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('end').classList.remove('hidden');
+  document.getElementById('finalScore').textContent = `${player} đạt ${score}/10 điểm`;
+
+  const board = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+  board.push({player, score});
+  board.sort((a,b)=>b.score-a.score);
+  localStorage.setItem('leaderboard', JSON.stringify(board.slice(0,5)));
+
+  const ul = document.getElementById('leaderboard');
+  ul.innerHTML = '';
+  board.slice(0,5).forEach(e=>{
+    const li = document.createElement('li');
+    li.textContent = `${e.player}: ${e.score} điểm`;
+    ul.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
